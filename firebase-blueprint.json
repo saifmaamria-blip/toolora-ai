@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user workspace profile excluding PII email (managed by Firebase Auth).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ar", "fr"] },
+        "planTier": { "type": "string", "enum": ["free", "premium"] },
+        "aiUsageCount": { "type": "number" },
+        "aiUsageDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "photoURL", "preferredLanguage", "planTier", "aiUsageCount", "aiUsageDate", "createdAt", "updatedAt"]
+    },
+    "FavoriteTool": {
+      "title": "FavoriteTool",
+      "description": "User-pinned favorite tool reference.",
+      "type": "object",
+      "properties": {
+        "toolSlug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "enum": ["pdf", "image", "ai", "text"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["toolSlug", "category", "createdAt"]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "Lightweight metadata log of a recent operation. Contains no uploaded file contents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toolSlug": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "enum": ["pdf", "image", "ai", "text"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fileCount": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "toolSlug", "category", "summary", "fileCount", "sizeBytes", "createdAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Server-managed subscription entitlement document for future payment provider webhooks.",
+      "type": "object",
+      "properties": {
+        "planTier": { "type": "string", "enum": ["free", "premium"] },
+        "status": { "type": "string", "enum": ["active", "canceled", "past_due"] },
+        "provider": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["planTier", "status"]
+    },
+    "ServerAiQuota": {
+      "title": "ServerAiQuota",
+      "description": "Server-only authoritative daily AI usage ledger accessed exclusively by Firebase Admin SDK.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "count": { "type": "number" },
+        "tier": { "type": "string", "enum": ["guest", "free", "premium"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "count", "tier", "updatedAt", "expiresAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user workspace profile document."
+    },
+    "/users/{userId}/favorites/{toolSlug}": {
+      "schema": { "$ref": "#/entities/FavoriteTool" },
+      "description": "Owner-only saved favorite tools."
+    },
+    "/users/{userId}/history/{entryId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Owner-only lightweight recent operations metadata."
+    },
+    "/users/{userId}/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "Read-only subscription entitlement managed by server payment webhooks."
+    },
+    "/_server_ai_quotas/{quotaId}": {
+      "schema": { "$ref": "#/entities/ServerAiQuota" },
+      "description": "Strictly server-only AI quota documents (all client read/write denied)."
+    }
+  }
+}

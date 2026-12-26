@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>/tools/merge-pdf</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/split-pdf</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/compress-pdf</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/images-to-pdf</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/extract-pdf-pages</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/compress-image</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/resize-image</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/convert-image</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/crop-image</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/ai-summarize</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/ai-translate</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/ai-rewrite</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/ai-ocr</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>/tools/word-counter</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/tools/character-counter</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/tools/case-converter</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/tools/text-formatter</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/pricing</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>/about</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>/contact</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>/privacy</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>/terms</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+</urlset>

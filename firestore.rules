@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 64 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['pdf', 'image', 'ai', 'text'];
+    }
+
+    function isValidLang(lang) {
+      return lang in ['en', 'ar', 'fr'];
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function pad2(n) {
+      return n < 10 ? '0' + string(n) : string(n);
+    }
+
+    function isTodayUtc(val) {
+      return val == string(request.time.year()) + '-' + pad2(request.time.month()) + '-' + pad2(request.time.day());
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://[^\\s<>"\']+$'));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'photoURL',
+        'preferredLanguage',
+        'planTier',
+        'aiUsageCount',
+        'aiUsageDate',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'photoURL',
+        'preferredLanguage',
+        'planTier',
+        'aiUsageCount',
+        'aiUsageDate',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && isValidPhotoUrl(data.photoURL)
+      && isValidLang(data.preferredLanguage)
+      && data.planTier in ['free', 'premium']
+      && data.aiUsageCount is int && data.aiUsageCount >= 0 && data.aiUsageCount <= 250
+      && isValidDateKey(data.aiUsageDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: FavoriteTool
+    function isValidFavorite(data, toolSlug) {
+      return data.keys().hasAll(['toolSlug', 'category', 'createdAt'])
+      && data.keys().hasOnly(['toolSlug', 'category', 'createdAt'])
+      && data.toolSlug is string && data.toolSlug == toolSlug && isValidSlug(data.toolSlug)
+      && isValidCategory(data.category)
+      && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: HistoryEntry
+    function isValidHistoryEntry(data, entryId) {
+      return data.keys().hasAll(['id', 'toolSlug', 'category', 'summary', 'fileCount', 'sizeBytes', 'createdAt'])
+      && data.keys().hasOnly(['id', 'toolSlug', 'category', 'summary', 'fileCount', 'sizeBytes', 'createdAt'])
+      && data.id is string && data.id == entryId && isValidId(data.id)
+      && isValidSlug(data.toolSlug)
+      && isValidCategory(data.category)
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 160
+      && data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 500
+      && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1073741824
+      && data.createdAt is timestamp;
+    }
+
+    // Users collection (strictly owner-isolated; no blanket list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().planTier == 'free'
+        && incoming().aiUsageCount == 0
+        && isTodayUtc(incoming().aiUsageDate)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().planTier == existing().planTier
+        && incoming().aiUsageCount == existing().aiUsageCount
+        && incoming().aiUsageDate == existing().aiUsageDate
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update language preference
+          incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'updatedAt'])
+          // Action: Update display profile fields
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        );
+
+      // Profile deletion is strictly server-managed via DELETE /api/account (Admin SDK)
+      allow delete: if false;
+
+      // Saved favorite tools subcollection
+      match /favorites/{toolSlug} {
+        allow get: if isValidId(userId) && isValidSlug(toolSlug) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidSlug(toolSlug)
+          && isOwner(userId)
+          && isValidFavorite(incoming(), toolSlug)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidSlug(toolSlug) && isOwner(userId);
+      }
+
+      // Operation metadata history subcollection
+      match /history/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidHistoryEntry(incoming(), entryId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      // Server-managed subscription entitlements (read-only from clients)
+      match /subscriptions/{subId} {
+        allow get: if isValidId(userId) && isValidId(subId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // Server-only authoritative AI quota ledger (Admin SDK bypasses rules; zero client access)
+    match /_server_ai_quotas/{quotaId} {
+      allow read, write: if false;
+    }
+  }
+}

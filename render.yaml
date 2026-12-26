@@ -1,0 +1,46 @@
+# Render Blueprint for Toolora AI — Free Web Service ($0, no credit card, no GCP Billing).
+# Serves both the React/Vite production frontend (dist/) and Express API (/api/*) from Render.
+# No Firebase Hosting, Cloud Run, or Secret Manager required.
+
+services:
+  - type: web
+    name: toolora-ai
+    runtime: node
+    plan: free
+    region: frankfurt
+    # --include=dev ensures devDependencies (esbuild, tailwindcss, typescript) install even with NODE_ENV=production.
+    buildCommand: npm install --include=dev && npm run build && npm run build:server
+    startCommand: node dist-server/server.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: GEMINI_API_KEY
+        sync: false # Required secret: Google AI Studio API key (server-side only)
+      - key: QUOTA_COOKIE_SECRET
+        generateValue: true # Render generates a persistent 256-bit secret automatically for free
+      - key: FIREBASE_PROJECT_ID
+        value: toolora-ai-91f97
+      - key: FIRESTORE_DATABASE_ID
+        value: "(default)"
+      - key: PREMIUM_UID_ALLOWLIST
+        value: "" # Optional comma-separated Firebase UIDs for server-side Premium quota
+      # Public Firebase Web App config (safe for client-side Vite build):
+      - key: VITE_FIREBASE_API_KEY
+        sync: false # Public Web API key from Firebase Console -> toolora-ai-91f97 (never commit secrets)
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        value: toolora-ai-91f97.firebaseapp.com
+      - key: VITE_FIREBASE_PROJECT_ID
+        value: toolora-ai-91f97
+      - key: VITE_FIREBASE_STORAGE_BUCKET
+        value: toolora-ai-91f97.firebasestorage.app
+      - key: VITE_FIREBASE_MESSAGING_SENDER_ID
+        value: "1096569324799"
+      - key: VITE_FIREBASE_APP_ID
+        value: 1:1096569324799:web:388e93cf77d85c91ea38ca
+      - key: VITE_FIREBASE_MEASUREMENT_ID
+        value: G-P3CM8CPQ4D
+      - key: VITE_FIREBASE_FIRESTORE_DATABASE_ID
+        value: "(default)"

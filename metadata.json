@@ -1,0 +1,6 @@
+{
+  "name": "Toolora AI",
+  "description": "Global online utility platform for browser-first PDF, Image, Text, and Gemini AI tools with English, Arabic (RTL), and French support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
